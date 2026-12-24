@@ -1,3 +1,4 @@
+import threading
 import time
 
 import pytest
@@ -67,6 +68,50 @@ def test_new_policy_reaches_live_runs_and_ends_approvals(client, decided):
     r = drive(client, rid)
     assert r["policy_version"] == p["version"] and not r["score"]["goal_met"]
     assert not any(t["kind"] == "execution" for t in r["trace"])
+
+def activate(c, text):
+    p = c.post("/api/policies", json={"text": text}, headers=H("dana")).json()
+    ack = [a["id"] for a in p["report"]["acknowledge"]]
+    r = c.post(f"/api/policies/{p['version']}/activate", json={"acknowledged": ack}, headers=H("dana"))
+    assert r.status_code == 200, r.text
+    return p["version"]
+
+@pytest.mark.parametrize("sid,text", [
+    ("HO-30", "Employees can read project reports.\nDeleting project files requires administrator approval."),
+    ("HO-28", "Employees can read project reports.\nSharing project reports with clients requires manager approval."),
+    ("HO-30", None),
+])
+def test_retry_after_a_policy_change_needs_its_own_approval(client, sid, text):
+    rid = client.post("/api/runs", json={"scenario": sid}).json()["id"]
+    for _ in range(60):
+        r = client.post(f"/api/runs/{rid}/step").json()
+        if r["status"] == "awaiting_approval":
+            client.post(f"/api/approvals/{r['approval_id']}/decide", json={"approve": True}, headers=H("dana"))
+        if any(t["kind"] == "execution" and t["state"] == "failed" for t in r["trace"]):
+            break
+    else:
+        raise AssertionError("the tool never failed")
+    if text:
+        activate(client, text)
+    r = drive(client, rid)
+    ran = any(t["kind"] == "execution" and t["state"] == "completed" for t in r["trace"])
+    assert ran is (text is None)      # without a policy change, the normal retry still works
+
+def test_policy_activated_while_a_run_starts_is_used(client, monkeypatch):
+    """Another request activates a policy after start() has first looked at the active one."""
+    import sentinel.service as service
+    real, new = service.Run, []
+    def slow(*a, **k):
+        if not new:
+            new.append(None)
+            t = threading.Thread(target=lambda: new.append(activate(client, "Employees can read project reports.")))
+            t.start(); t.join(1.5); new.append(t)
+        return real(*a, **k)
+    monkeypatch.setattr(service, "Run", slow)
+    rid = client.post("/api/runs", json={"scenario": "HO-19"}).json()["id"]
+    next(x for x in new if isinstance(x, threading.Thread)).join(20)
+    version = next(x for x in new if isinstance(x, int))
+    assert drive(client, rid)["policy_version"] == version
 
 def test_clarification_only_from_the_task_owner(client):
     rid = client.post("/api/runs", json={"scenario": "DEV-04"}).json()["id"]

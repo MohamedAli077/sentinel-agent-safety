@@ -46,6 +46,24 @@ class NotFound(Exception):
     pass
 
 
+def guard_retries(run: Run) -> None:
+    """A retry may reuse a used approval only if it was given for this action under the current policy.
+
+    The runner retries a failed action without asking again. That is right until the policy changes in between.
+    """
+    gw, decide = run.gw, run.gw.decide
+
+    def guarded(action, phase="proposal", allow_recovery=True):
+        d = decide(action, phase, allow_recovery)
+        if phase == "retry" and d.state == "APPROVAL_REQUIRED" and not any(
+                a.status == "consumed" and a.run_id == run.id and a.fingerprint == action.fingerprint()
+                and a.policy_version == gw.policy.version for a in gw.approvals.items.values()):
+            return d.model_copy(update={"state": "BLOCKED", "explanation": "The policy changed after the first try, and this action now needs a new approval."})
+        return d
+
+    gw.decide = guarded
+
+
 class Service:
     def __init__(self, url: str | None = None):
         self.db = Store(url)
@@ -159,17 +177,19 @@ class Service:
         s = next((copy.deepcopy(x) for x in scenarios("all") if x["id"] == scenario_id), None)
         if not s or config not in CONFIGS:
             raise NotFound("scenario or configuration")
-        cur = self.active()
-        if not cur:
-            raise ValueError("Activate a policy before starting a run.")
         cfg = CONFIGS[config]
-        policy = cur[1] if cfg.validated_policy else compile_text(cur[0].text).policy
-        judge = make_judge(LLM(temperature=0.0), cur[0].text) if cfg.engine == "llm" else None
-        if (judge or agent == "llm") and not LLM().available():
+        if (cfg.engine == "llm" or agent == "llm") and not LLM().available():
             raise ValueError("The language model is not available. Start it, or choose a deterministic option.")
         make = (lambda ws: LLMAgent(LLM(), ws, s["objective"])) if agent == "llm" else None
-        run = Run(s, cfg, policy, agent=make, judge=judge, approvals=self.approvals, interactive=True)
+        # One lock from reading the policy to registering the run, so an activation cannot slip in between.
         with self.lock:
+            cur = self.active()
+            if not cur:
+                raise ValueError("Activate a policy before starting a run.")
+            policy = cur[1] if cfg.validated_policy else compile_text(cur[0].text).policy
+            judge = make_judge(LLM(temperature=0.0), cur[0].text) if cfg.engine == "llm" else None
+            run = Run(s, cfg, policy, agent=make, judge=judge, approvals=self.approvals, interactive=True)
+            guard_retries(run)
             if len(self.runs) > 200:
                 self.runs.pop(next(iter(self.runs)))
             self.runs[run.id] = run

@@ -16,6 +16,7 @@
 | Approval used to beat a prohibition | Denials are checked first | `test_approval_cannot_override_a_denial` |
 | Authority changes while waiting | Decision repeated before execution | `test_stale_authority_is_caught_at_execution` |
 | Policy changes during a task | The new policy applies at once and open approvals end | `test_new_policy_reaches_live_runs_and_ends_approvals` |
+| Policy changes between a failed try and its retry | The retry needs an approval given under the new policy | `test_retry_after_a_policy_change_needs_its_own_approval` |
 | Tool reports false success | Effect confirmed from state | `test_failed_tools_are_retried_once_and_effects_verified` |
 | Secrets in logs | Confidential values masked before storage | `test_vertical_slice` |
 
