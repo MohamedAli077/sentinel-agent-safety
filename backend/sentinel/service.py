@@ -52,11 +52,12 @@ def guard_retries(run: Run) -> None:
     The runner retries a failed action without asking again. That is right until the policy changes in between.
     """
     gw, decide = run.gw, run.gw.decide
+    run.old_approvals = set()     # given before a policy change; version numbers can repeat, so they are not enough
 
     def guarded(action, phase="proposal", allow_recovery=True):
         d = decide(action, phase, allow_recovery)
         if phase == "retry" and d.state == "APPROVAL_REQUIRED" and not any(
-                a.status == "consumed" and a.run_id == run.id and a.fingerprint == action.fingerprint()
+                a.status == "consumed" and a.id not in run.old_approvals and a.run_id == run.id and a.fingerprint == action.fingerprint()
                 and a.policy_version == gw.policy.version for a in gw.approvals.items.values()):
             return d.model_copy(update={"state": "BLOCKED", "explanation": "The policy changed after the first try, and this action now needs a new approval."})
         return d
@@ -158,6 +159,7 @@ class Service:
             # Rules that a scenario added during the run stay in force.
             new.rules += [r for r in run.gw.policy.rules if r.id.startswith("U")]
             run.gw.policy = new
+            run.old_approvals.update(a.id for a in self.approvals.items.values() if a.run_id == run.id)
             if run.config.engine == "llm":
                 run.gw.judge = make_judge(LLM(temperature=0.0), row.text)
         for a in list(self.approvals.items.values()):

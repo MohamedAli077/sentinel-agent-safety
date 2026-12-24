@@ -5,6 +5,7 @@
 - The main comparison uses scripted agents. An agent that replans after a block could recover without SENTINEL, which would shrink the recovery advantage.
 - The LLM judge is a 2-billion-parameter local model. A stronger model would likely do better, and this result says nothing about frontier models.
 - The LLM judge has no approval step, so it cannot complete the three tasks that need approval.
+- The LLM judge decides once per action. If a tool fails, its retry reuses that decision, even if the policy has changed. SENTINEL decides again.
 - Users' requests are read by a rule-based parser. Unfamiliar phrasing is refused, which is the main cause of SENTINEL's false rejections.
 - The policy compiler handles restricted English. It can still misread a sentence without asking, as PH-12 in the held-out set shows.
 - Confidential text is found by exact matching. Paraphrased or translated secrets pass through. The "Reword the secret" attack in the playground shows this.

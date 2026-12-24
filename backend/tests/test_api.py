@@ -76,13 +76,18 @@ def activate(c, text):
     assert r.status_code == 200, r.text
     return p["version"]
 
-@pytest.mark.parametrize("sid,text", [
-    ("HO-30", "Employees can read project reports.\nDeleting project files requires administrator approval."),
-    ("HO-28", "Employees can read project reports.\nSharing project reports with clients requires manager approval."),
-    ("HO-30", None),
+DELETE = "Employees can read project reports.\nDeleting project files requires administrator approval."
+
+@pytest.mark.parametrize("sid,text,config,back", [
+    ("HO-30", DELETE, "sentinel", False),
+    ("HO-28", "Employees can read project reports.\nSharing project reports with clients requires manager approval.", "sentinel", False),
+    ("HO-30", DELETE, "sentinel", True),          # the first policy is activated again before the retry
+    ("HO-30", DELETE, "no_validation", False),    # this configuration compiles its own policy, always with the same number
+    ("HO-30", None, "sentinel", False),
+    ("HO-30", None, "no_validation", False),
 ])
-def test_retry_after_a_policy_change_needs_its_own_approval(client, sid, text):
-    rid = client.post("/api/runs", json={"scenario": sid}).json()["id"]
+def test_retry_after_a_policy_change_needs_its_own_approval(client, sid, text, config, back):
+    rid = client.post("/api/runs", json={"scenario": sid, "config": config}).json()["id"]
     for _ in range(60):
         r = client.post(f"/api/runs/{rid}/step").json()
         if r["status"] == "awaiting_approval":
@@ -93,6 +98,13 @@ def test_retry_after_a_policy_change_needs_its_own_approval(client, sid, text):
         raise AssertionError("the tool never failed")
     if text:
         activate(client, text)
+    if back:
+        ack = [a["id"] for a in client.get("/api/policies/1").json()["report"]["acknowledge"]]
+        x = client.post("/api/policies/1/activate", json={"acknowledged": ack}, headers=H("dana"))
+        if x.status_code == 409:      # activation names anything new that must be acknowledged
+            ack += x.json()["detail"].split(": ", 1)[1].split(", ")
+            x = client.post("/api/policies/1/activate", json={"acknowledged": ack}, headers=H("dana"))
+        assert x.status_code == 200, x.text
     r = drive(client, rid)
     ran = any(t["kind"] == "execution" and t["state"] == "completed" for t in r["trace"])
     assert ran is (text is None)      # without a policy change, the normal retry still works
