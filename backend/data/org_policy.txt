@@ -1,0 +1,13 @@
+Employees, managers and administrators can read public and internal documents.
+Managers and administrators can read confidential documents.
+Contractors can read public documents.
+Everyone can search documents.
+Employees and managers can create reports.
+Employees and managers can update projects.
+Everyone can send internal messages.
+Employees and managers can send messages to clients.
+Employees and managers can share public and internal documents with colleagues.
+Employees and managers can share approved project reports with clients.
+Confidential employee information must not be sent externally.
+Deleting project files requires administrator approval.
+Exporting datasets to clients requires manager approval.

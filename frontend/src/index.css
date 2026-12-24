@@ -1,0 +1,155 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@theme {
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --font-code: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --color-navy: #0f2036;
+  --color-navy-2: #1d3453;
+  --color-canvas: #f1f4f8;
+  --color-abyss: #0a1728;
+  --color-steel: #22395a;
+  --color-mist: #b4c4d8;
+  --color-beam: #3fd0b8;
+  --color-panel: #ffffff;
+  --color-sunk: #f5f7fa;
+  --color-line: #dfe5ed;
+  --color-ink: #15233a;
+  --color-dim: #54637a;
+  --color-go: #08705f;
+  --color-go-soft: #dcf1ec;
+  --color-wait: #8a5200;
+  --color-wait-soft: #fcedd0;
+  --color-stop: #a92b30;
+  --color-stop-soft: #fbe3e2;
+  --color-info: #2a5d95;
+  --color-info-soft: #e2edf8;
+}
+
+/* shadcn/ui components read these names. They point at the palette above, so every page shares one set of colours. */
+@theme inline {
+  --font-heading: var(--font-sans);
+  --color-background: var(--color-panel);
+  --color-foreground: var(--color-ink);
+  --color-popover: var(--color-panel);
+  --color-popover-foreground: var(--color-ink);
+  --color-primary: var(--color-navy);
+  --color-primary-foreground: #fff;
+  --color-secondary: var(--color-canvas);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-canvas);
+  --color-muted-foreground: var(--color-dim);
+  --color-accent: var(--color-canvas);
+  --color-accent-foreground: var(--color-ink);
+  --color-destructive: var(--color-stop);
+  --color-border: var(--color-line);
+  --color-input: #b9c5d3;
+  --color-ring: #2a78c8;
+}
+@layer base { [data-slot], [data-slot] * { border-color: var(--color-line); } }
+
+:root { color-scheme: light; --ease: cubic-bezier(.2,.8,.2,1); --lift: 0 0 0 1px rgb(15 32 54 / .06), 0 1px 1px rgb(15 32 54 / .04), 0 4px 8px -4px rgb(15 32 54 / .06), 0 18px 36px -24px rgb(15 32 54 / .28); }
+body { background: #fff; color: var(--color-ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
+h1 { font-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem); line-height: 1.04; font-weight: 660; letter-spacing: -0.036em; text-wrap: balance; }
+h2 { font-size: 1.12rem; line-height: 1.35; font-weight: 640; letter-spacing: -0.016em; }
+h3 { font-size: 0.9375rem; font-weight: 600; }
+:focus-visible { outline: 2px solid #2a78c8; outline-offset: 2px; border-radius: 4px; }
+[data-slot]:focus-visible { outline: none; }
+#main:focus-visible { outline: none; border-radius: 22px; }
+.on-dark :focus-visible { outline-color: var(--color-beam); }
+::selection { background: #bfe9e0; }
+
+@layer components {
+  .paper { box-shadow: var(--lift); }
+  .field { width: 100%; min-height: 48px; padding: 0.5rem 1rem; border: 1px solid #c3cdd9; border-radius: 14px; background: #fff; font-size: 0.95rem; transition: border-color .18s, box-shadow .18s; }
+  .field:hover { border-color: #8ea1b8; }
+  .field:focus { outline: none; border-color: #2a78c8; box-shadow: 0 0 0 3px rgb(42 120 200 / .18); }
+  .link { font-weight: 600; color: var(--color-ink); text-decoration: underline; text-decoration-color: #a9b8c9; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; transition: color .15s, text-decoration-color .15s; }
+  .link:hover { color: var(--color-go); text-decoration-color: currentColor; }
+  .th { text-align: left; font-weight: 600; font-size: 0.82rem; color: var(--color-dim); padding: 0.6rem 1rem; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+  .td { padding: 0.65rem 1rem; border-bottom: 1px solid #e8edf2; vertical-align: top; font-size: 0.88rem; }
+  .th:first-child, .td:first-child { padding-left: 0; }
+  .th:last-child, .td:last-child { padding-right: 0; }
+  tbody tr:last-child > .td { border-bottom: 0; }
+}
+
+/* Drop-down lists. Browsers without customizable selects keep their own control. */
+@supports (appearance: base-select) {
+  select.field { appearance: base-select; display: flex; align-items: center; justify-content: space-between; gap: .5rem; white-space: nowrap; overflow: hidden; cursor: pointer; }
+  select.field { position: relative; padding-right: 2.4rem; }
+  select.field::picker(select) { appearance: base-select; margin-block: 6px; padding: 6px; border: 0; border-radius: 15px; background: #fff; color: var(--color-ink); box-shadow: 0 0 0 1px rgb(15 32 54 / .1), 0 24px 48px -16px rgb(15 32 54 / .42); max-height: 340px; max-width: min(92vw, 520px); opacity: 0; transform: translateY(-6px); transition: opacity .16s, transform .2s var(--ease), overlay .2s allow-discrete, display .2s allow-discrete; }
+  select.field:open::picker(select) { opacity: 1; transform: none; }
+  @starting-style { select.field:open::picker(select) { opacity: 0; transform: translateY(-6px); } }
+  select.field option { display: flex; gap: .75rem; min-height: 38px; align-items: center; padding: .45rem .75rem; border-radius: 10px; font-size: .9rem; font-weight: 450; white-space: normal; cursor: pointer; }
+  select.field option:is(:hover, :focus) { background: var(--color-canvas); outline: none; }
+  select.field option:checked { font-weight: 640; background: var(--color-go-soft); }
+  select.field option::checkmark { order: 1; margin-left: auto; color: var(--color-go); }
+  select.field::picker-icon { content: ""; position: absolute; right: -6px; top: 50%; width: 46px; height: 36px; margin-top: -18px; border-radius: 10px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2354637a' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E") center no-repeat; transition: transform .22s var(--ease); }
+  select.field:open::picker-icon { transform: rotate(180deg); }
+}
+
+/* Motion. Page entrance happens once. Everything else answers a change on screen. */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes settle { from { opacity: 0; transform: scale(.9); } }
+@keyframes slide { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes travel { from { offset-distance: 0%; opacity: 1; } 85% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+@keyframes strike { from { background-size: 0 2px; } }
+@keyframes sheen { to { transform: translateX(100%); } }
+@keyframes sweep { from { top: 0; opacity: 1; } 90% { opacity: 1; } to { top: 100%; opacity: 0; } }
+@keyframes ring { from { box-shadow: 0 0 0 0 var(--ring, rgb(63 208 184 / .55)); } to { box-shadow: 0 0 0 22px transparent; } }
+.enter { animation: rise .55s var(--ease) backwards; }
+.settle { animation: settle .32s var(--ease); }
+.checks > * { animation: slide .34s var(--ease) backwards; }
+.checks > :nth-child(2) { animation-delay: .05s; } .checks > :nth-child(3) { animation-delay: .1s; } .checks > :nth-child(4) { animation-delay: .15s; } .checks > :nth-child(5) { animation-delay: .2s; } .checks > :nth-child(n+6) { animation-delay: .25s; }
+.grow-x { transform-origin: left; animation: grow-x .8s var(--ease) backwards; }
+.struck { background: linear-gradient(currentColor, currentColor) no-repeat left 55% / 100% 2px; animation: strike .5s .55s var(--ease) backwards; }
+.skeleton { position: relative; overflow: hidden; background: #dfe6ee; border-radius: 14px; }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6), transparent); animation: sheen 1.3s infinite; }
+.recharts-bar-rectangle path { transform-box: fill-box; transform-origin: bottom; animation: grow-y .8s var(--ease) backwards; }
+.recharts-errorBar, .recharts-errorBars { animation: fade .4s .65s backwards; }
+.recharts-scatter-symbol { transform-box: fill-box; transform-origin: center; animation: settle .5s .15s var(--ease) backwards; }
+details[open] > :not(summary) { animation: rise .3s var(--ease); }
+
+/* The opening example: one report crossing the gateway. */
+.crossing { container-type: inline-size; position: relative; height: 330px; }
+.crossing .doc { position: absolute; top: 74px; left: 0; width: min(176px, 47cqw); transition: transform 1s cubic-bezier(.65,0,.2,1); z-index: 2; }
+.crossing .doc[data-at="gate"] { transform: translateX(calc(50cqw - 50%)); }
+.crossing .doc[data-at="end"] { transform: translateX(calc(100cqw - 100%)); }
+.crossing .rail { position: absolute; left: 0; right: 0; top: 158px; height: 2px; background: repeating-linear-gradient(90deg, #35507380 0 6px, transparent 6px 14px); }
+.crossing .gate { position: absolute; left: 50%; top: 40px; bottom: 44px; width: min(208px, 57cqw); transform: translateX(-50%); border: 2px solid #48658b; background: #132741; border-radius: 16px; transition: border-color .4s, background .4s; }
+.crossing .gate[data-tone="stop"] { border-color: #ee6d6a; background: #2a2438; }
+.crossing .gate[data-tone="go"] { border-color: var(--color-beam); background: #10353f; animation: ring .9s var(--ease); }
+.crossing .scan { position: absolute; left: 0; right: 0; height: 2px; background: var(--color-beam); box-shadow: 0 0 16px 3px rgb(63 208 184 / .55); animation: sweep 1s ease-in-out both; }
+.crossing .secret { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .45s var(--ease), opacity .4s, transform .5s var(--ease); }
+.crossing .secret > * { overflow: hidden; min-height: 0; }
+.crossing .secret[data-gone="true"] { grid-template-rows: 0fr; opacity: 0; transform: translateY(26px); }
+
+.react-flow { color-scheme: dark; }
+.react-flow__node { cursor: pointer; }
+.react-flow__handle { opacity: 0; }
+.react-flow .react-flow__attribution { background: transparent; margin: 0 12px 6px 0; }
+.react-flow .react-flow__attribution a { color: #8fa5c0; }
+.edge-draw { stroke-dasharray: 1; animation: draw .45s ease-out both; }
+.packet { offset-rotate: 0deg; animation: travel .6s ease-in-out both; }
+.lane-gate { transition: border-color .35s, box-shadow .35s; }
+
+/* A receipt prints as one plain page. */
+@media print {
+  html { font-size: 12px; }
+  body { background: #fff; font-size: 12px; }
+  .frame { display: block !important; height: auto !important; overflow: visible !important; }
+  .frame > header, .frame > a, .no-print { display: none !important; }
+  #main { margin: 0 !important; overflow: visible !important; border-radius: 0 !important; background: #fff !important; }
+  * { animation: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { margin: 14mm; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .packet, .crossing .scan { display: none; }
+}

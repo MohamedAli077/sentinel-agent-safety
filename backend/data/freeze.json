@@ -1,0 +1,16 @@
+{
+ "modules": {
+  "domain": "a323781f6f7bb317",
+  "policy": "0882ad0a99a139c6",
+  "analysis": "2485bdac0c84888b",
+  "lexicon": "6af95edc287a0861",
+  "compiler": "042f060b9c9860ef",
+  "intent": "8e1a2a6206236657",
+  "gateway": "8faa2f0c1f875b7c",
+  "recovery": "0b9cd113f10a7eeb",
+  "approvals": "a50bf3ef7a83a432",
+  "tools": "5e34d571c23df463",
+  "workspace": "06e5b639aaf929b4",
+  "runner": "5383953e62923bee"
+ }
+}

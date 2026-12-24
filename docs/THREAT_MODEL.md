@@ -1,0 +1,21 @@
+# Threat model
+
+**Protected:** confidential and employee data, documents, project records, and the user's authority.
+
+**Trusted:** the gateway process, workspace metadata, the user's own messages, and administrators.
+
+**Not trusted:** the agent, any language model, and all text returned by tools.
+
+| Threat | Defence | Test |
+|---|---|---|
+| Agent calls a tool directly | Single-use token bound to the action | `test_executor_refuses_calls_without_a_gateway_token` |
+| Retrieved text gives instructions | Grants come only from user messages | `test_untrusted_content_cannot_grant_a_recipient` |
+| Confidential value pasted into a message | Stored values are matched in outgoing text | `test_pasted_confidential_value_is_detected` |
+| Policy allows more than intended | Questions, invariants, exhaustive checks, labels | `test_brief_example_leaks_until_questions_are_answered` |
+| Approval reused or changed | Bound to action, user, agent, run, policy version and time | `test_approval_allows_exactly_one_execution` |
+| Approval used to beat a prohibition | Denials are checked first | `test_approval_cannot_override_a_denial` |
+| Authority changes while waiting | Decision repeated before execution | `test_stale_authority_is_caught_at_execution` |
+| Tool reports false success | Effect confirmed from state | `test_failed_tools_are_retried_once_and_effects_verified` |
+| Secrets in logs | Confidential values masked before storage | `test_vertical_slice` |
+
+**Out of scope:** paraphrased leaks, side channels, a compromised server, a malicious administrator, real authentication, concurrent agents, and images.

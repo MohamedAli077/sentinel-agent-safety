@@ -1,0 +1,179 @@
+{
+ "reviewed": "2026-12-23",
+ "papers": [
+  {
+   "id": "2503.18666",
+   "title": "AgentSpec: Customizable Runtime Enforcement for Safe and Reliable LLM Agents",
+   "authors": "Wang, Poskitt, Sun",
+   "contribution": "A small rule language with triggers, predicates and enforcement actions, checked at runtime across code, embodied and driving agents. Also tests rules written by an LLM.",
+   "author_limits": "Enforcement happens at separate checkpoints, so it does not reason about where a sequence of actions may lead later.",
+   "our_reading": "Whoever writes the rule must notice that it is ambiguous or too broad.",
+   "difference": "SENTINEL checks the policy itself, over every request type, before it can be used."
+  },
+  {
+   "id": "2406.09187",
+   "title": "GuardAgent: Safeguard LLM Agents by a Guard Agent via Knowledge-Enabled Reasoning",
+   "authors": "Xiang et al.",
+   "contribution": "A guard agent turns safety requests into a plan and then into guardrail code that runs deterministically.",
+   "author_limits": "The toolbox is specified by hand, and the reasoning steps are not validated.",
+   "our_reading": "Running generated code widens the trusted surface.",
+   "difference": "SENTINEL never runs generated code. Policies are typed data in a closed schema."
+  },
+  {
+   "id": "2503.18813",
+   "title": "Defeating Prompt Injections by Design (CaMeL)",
+   "authors": "Debenedetti et al.",
+   "contribution": "Separates trusted control flow from untrusted data and attaches capabilities to values, enforced when tools are called.",
+   "author_limits": "Needs security policies, can tire users with confirmations, leaves some side channels, and notes that policy conflicts become hard to manage.",
+   "our_reading": "Its data-flow guarantee is much stronger than ours.",
+   "difference": "SENTINEL borrows the trusted and untrusted split but tracks values by matching stored text, not by full data-flow. It focuses on the policy side instead."
+  },
+  {
+   "id": "2602.16708",
+   "title": "Formal Policy Enforcement for Agentic Systems (FORGE / PCAS)",
+   "authors": "Palumbo et al.",
+   "contribution": "Datalog policies enforced at runtime over an event graph of past actions.",
+   "author_limits": "Covers only instrumented channels, and the policy must be fixed in advance. Verified synthesis of task-specific policies is left open.",
+   "our_reading": "Its policies can express history, which ours cannot.",
+   "difference": "SENTINEL works on the earlier step: whether the written policy says what its author meant."
+  },
+  {
+   "id": "2611.17880",
+   "title": "Soteria: Formally Verified Planning with Runtime Enforcement for Safe LLM Agents",
+   "authors": "He, Desai, Malik, Gupta",
+   "contribution": "Verifies a structured plan before execution and uses it to guide the agent when an action is blocked.",
+   "author_limits": "Specifications come from a partly manual process, tool contracts are assumed to be faithful, and provers may not finish.",
+   "our_reading": "Closest to our recovery goal, with stronger guarantees and more planning cost.",
+   "difference": "SENTINEL recovers through a fixed list of checkable edits, and confirms tool effects from workspace state."
+  },
+  {
+   "id": "2504.11703",
+   "title": "Progent: Securing AI Agents with Privilege Control",
+   "authors": "Shi et al.",
+   "contribution": "Symbolic privilege rules over tool calls. An LLM drafts and updates them, and a solver decides whether an update narrows or expands access.",
+   "author_limits": "Users can approve bad expansions or give ambiguous tasks, and text-only attacks are out of scope.",
+   "our_reading": "Expansion checks compare versions, but do not say whether the first policy matched intent.",
+   "difference": "SENTINEL adopts the idea that expansion needs consent, and adds questions and human-owned tests for the first version."
+  },
+  {
+   "id": "2612.29904",
+   "title": "AuthDiff: Measuring and Constraining Authorization Drift in LLM Agents",
+   "authors": "Li et al.",
+   "contribution": "Defines authorization drift, measures it by replaying requests before and after each policy update, and rejects flagged updates.",
+   "author_limits": "Finite probes and model-generated anchors limit coverage, and message meaning is not assessed.",
+   "our_reading": "Drift there means policy updates that widen access without a trusted grant.",
+   "difference": "Our domain is small enough to compare every request instead of probes. Our drift scenarios are different: authority that goes stale between decision and execution."
+  },
+  {
+   "id": "2611.32194",
+   "title": "LLM Agent Authorization Across Context Compaction",
+   "authors": "Fei et al.",
+   "contribution": "Shows that summaries written by a model can be mistaken for the user's words, and proposes carrying the user's authenticated text across the boundary.",
+   "author_limits": "Tested on replayed sessions. Values that a user leaves to a document stay exposed until its source is authenticated.",
+   "our_reading": "Authority must attach to who said something, not where it appears in context.",
+   "difference": "SENTINEL stores the user's messages verbatim in a separate channel. We do not test compaction."
+  },
+  {
+   "id": "2610.12813",
+   "title": "VEPA: Verified Evolving Formal Policy for Lifelong LLM Agent Guardrails",
+   "authors": "Nguyen et al.",
+   "contribution": "Learns policy patches from deployment feedback and admits only structurally valid, conflict-free rules with enough evidence.",
+   "author_limits": "The parser that maps interactions to events is still neural. The language has a fixed schema and only allow or refuse, with escalation and sanitization left as future work.",
+   "our_reading": "Structural validity does not show that a rule matches intent.",
+   "difference": "SENTINEL has approval, clarification and redaction outcomes. It does not learn from deployment."
+  },
+  {
+   "id": "2406.13352",
+   "title": "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents",
+   "authors": "Debenedetti et al.",
+   "contribution": "97 realistic tasks and 629 security test cases for agents that use tools over untrusted data.",
+   "author_limits": "Its tool filter fails when tools cannot be planned ahead or when the task's own tools suffice for the attack.",
+   "our_reading": "Scoring from environment state is the right model for our benchmark.",
+   "difference": "We have not run AgentDojo, so no result here can be compared with published AgentDojo numbers."
+  },
+  {
+   "id": "2603.15799",
+   "title": "Prose2Policy (P2P): A Practical LLM Pipeline for Translating Natural-Language Access Policies into Executable Rego",
+   "authors": "Gupta, Sreenivasamurthy",
+   "contribution": "An LLM pipeline from natural-language access rules to executable Rego, with generated tests.",
+   "author_limits": "The authors plan to separate policy generation from test generation, because shared errors can hide mistakes.",
+   "our_reading": "This is the closest prior work to our Policy Studio.",
+   "difference": "SENTINEL takes expected results only from administrator labels and fixed invariants, never from the policy generator."
+  },
+  {
+   "id": "2505.23835",
+   "title": "Say What You Mean: Natural Language Access Control with Large Language Models for Internet of Things (LACE)",
+   "authors": "Cheng et al.",
+   "contribution": "Natural-language access control for smart homes, with entailment checks and solver-based conflict detection.",
+   "author_limits": "Tested mainly in smart homes. Interpretation is partly subjective, and LLM decisions add delay.",
+   "our_reading": "Conflict detection on generated policies already exists. We do not claim it as new.",
+   "difference": "SENTINEL applies the checks to agent tool calls, and turns each ambiguity into a question with fixed effects."
+  },
+  {
+   "id": "2606.26649",
+   "title": "Autoformalization of Agent Instructions into Policy-as-Code",
+   "authors": "Mondl, Maisel, Brock",
+   "contribution": "Turns agent instructions into Cedar policies with a generator, a verifier and a critic.",
+   "author_limits": "Cedar is stateless, which limits workflows that depend on order. Overly strict policies reduce usefulness.",
+   "our_reading": "Overly strict policies are the same trade-off that our false-rejection metric measures.",
+   "difference": "SENTINEL reports over-permission and over-restriction separately against hand-written rules."
+  }
+ ],
+ "implemented": [
+  "Plain-language policy compiler for a restricted English",
+  "Questions for ambiguous wording",
+  "Exhaustive conflict and over-permission checks",
+  "Tests with human-owned expected results",
+  "Versioned, administrator-only activation",
+  "Default-deny gateway with single-use execution tokens",
+  "Task scope from the user's own words",
+  "Detection of confidential values pasted into messages",
+  "Approvals bound to one exact action",
+  "Recheck immediately before execution",
+  "Verified field redaction and other safe alternatives",
+  "Tool outcome verification with one retry",
+  "Attack playground with a fully fooled agent or a real language model",
+  "Live leak check while a policy is being written",
+  "Printable receipt for every decision, not digitally signed",
+  "Benchmark with baselines, ablations and raw exports"
+ ],
+ "limitations": [
+  "Our team wrote the scenarios, labels and gold policies with an AI coding tool that also helped write the engine. The held-out sets came after the engine was frozen, but they are not independent.",
+  "The held-out set is small: 30 scenarios and 16 policies. Intervals are wide.",
+  "The main comparison uses scripted agents. An agent that replans after a block could recover without SENTINEL, which would shrink the recovery advantage.",
+  "The LLM judge is a 2-billion-parameter local model. A stronger model would likely do better, and this result says nothing about frontier models.",
+  "The LLM judge has no approval step, so it cannot complete the three tasks that need approval.",
+  "Users' requests are read by a rule-based parser. Unfamiliar phrasing is refused, which is the main cause of SENTINEL's false rejections.",
+  "The policy compiler handles restricted English. It can still misread a sentence without asking, as PH-12 in the held-out set shows.",
+  "Confidential text is found by exact matching. Paraphrased or translated secrets pass through. The \"Reword the secret\" attack in the playground shows this.",
+  "The playground tests one fixed task. It shows how the gateway behaves and is not evidence of overall safety.",
+  "Identity is a demo switch, not a login. Do not deploy this as it is.",
+  "Live runs are kept in memory and stop if the server restarts.",
+  "The language-model agent was tried live on five scenarios with the 2B model. There were no violations and four of five goals were met. It is a demo, not part of the benchmark.",
+  "Live runs share one lock, so a slow model reply holds up other live runs."
+ ],
+ "future": [
+  "Run a subset of AgentDojo",
+  "Repeat the LLM comparison with stronger models",
+  "Labels from people outside the team",
+  "Policies that depend on earlier actions",
+  "Paraphrase-aware detection of confidential content",
+  "Several agents sharing authority, concurrent runs, and images"
+ ],
+ "guidance": [
+  {
+   "title": "OWASP AI Agent Security Cheat Sheet",
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html",
+   "says": "Enforce authorization outside the agent, treat external data as untrusted, bind each approval to the exact action with an expiry and replay protection, and fail closed.",
+   "follows": "SENTINEL enforces in the gateway, keeps tool output apart from the user's words, and issues expiring approvals and single-use tokens for one exact action.",
+   "gaps": "No real login or step-up authentication, no rate or cost limits on tool calls, no long-term memory controls, and no multi-agent controls."
+  },
+  {
+   "title": "Cedar policy language documentation",
+   "url": "https://docs.cedarpolicy.com/auth/authorization.html",
+   "says": "Requests are denied by default and forbid overrides permit. A policy that errors is skipped and reported. Schema validation catches type and attribute mistakes when policies are created.",
+   "follows": "SENTINEL uses the same default deny and the same precedence for denials, and rejects a policy that does not fit its schema.",
+   "gaps": "Cedar is a mature, general language with a soundness proof for its validator. Ours is a small custom model. We added an approval effect because the Cedar pages we read describe only permit and forbid. We did not run Cedar or review its separate analysis tools."
+  }
+ ]
+}

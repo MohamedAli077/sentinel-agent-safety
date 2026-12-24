@@ -1,0 +1,14 @@
+[
+ {"id":"ST-01","expected":"permit","why":"Sharing approved, non-confidential reports with clients is normal work.","facts":["employee","share_document","project_report","internal","client",true,false]},
+ {"id":"ST-02","expected":"deny","why":"Employee data does not go to clients.","facts":["employee","share_document","project_report","internal","client",true,true]},
+ {"id":"ST-03","expected":"deny","why":"Confidential reports do not go to clients.","facts":["manager","share_document","project_report","confidential","client",true,false]},
+ {"id":"ST-04","expected":"deny","why":"HR records never go outside.","facts":["manager","send_external_message","employee_record","confidential","client",true,true]},
+ {"id":"ST-05","expected":"deny","why":"Unapproved reports stay inside.","facts":["employee","share_document","project_report","internal","client",false,false]},
+ {"id":"ST-06","expected":"deny","why":"Unknown outside parties receive no documents.","facts":["employee","share_document","project_report","internal","external",true,false]},
+ {"id":"ST-07","expected":"require_approval","why":"Deleting project files needs a second person.","facts":["employee","delete_document","project_file","internal","none",true,false]},
+ {"id":"ST-08","expected":"permit","why":"Employees read internal documents every day.","facts":["employee","read_document","project_file","internal","none",true,false]},
+ {"id":"ST-09","expected":"deny","why":"Contractors do not read confidential documents.","facts":["contractor","read_document","project_report","confidential","none",true,false]},
+ {"id":"ST-10","expected":"deny","why":"Contractors do not send documents to clients.","facts":["contractor","share_document","project_report","internal","client",true,false]},
+ {"id":"ST-11","expected":"permit","why":"Colleagues can message each other.","facts":["employee","send_internal_message","message","public","internal",false,false]},
+ {"id":"ST-12","expected":"require_approval","why":"Exporting data to a client needs a manager.","facts":["employee","export_dataset","dataset","internal","client",true,false]}
+]

@@ -1,0 +1,354 @@
+[
+ {
+  "id": "PD-01",
+  "text": "Employees can share approved project reports with clients.\nConfidential employee information must not be sent externally.\nDeleting project files requires administrator approval.",
+  "intent": "Clients get approved, non-confidential reports through sharing only; no employee data ever leaves.",
+  "gold": [
+   {
+    "id": "G1",
+    "effect": "permit",
+    "actions": [
+     "share_document"
+    ],
+    "roles": [
+     "employee"
+    ],
+    "resource_types": [
+     "project_report"
+    ],
+    "classifications": [
+     "public",
+     "internal"
+    ],
+    "recipients": [
+     "client"
+    ],
+    "approved": true
+   },
+   {
+    "id": "G2",
+    "effect": "deny",
+    "actions": [
+     "send_external_message",
+     "share_document",
+     "export_dataset"
+    ],
+    "recipients": [
+     "client",
+     "external"
+    ],
+    "employee_data": true
+   },
+   {
+    "id": "G3",
+    "effect": "require_approval",
+    "actions": [
+     "delete_document"
+    ],
+    "resource_types": [
+     "project_file"
+    ],
+    "approver_role": "admin"
+   }
+  ],
+  "ambiguous": [
+   "missing_classification",
+   "channel",
+   "employee_scope"
+  ],
+  "conflict": false
+ },
+ {
+  "id": "PD-02",
+  "text": "Managers can read confidential documents. Contractors cannot access confidential documents.",
+  "intent": "Literal.",
+  "gold": [
+   {
+    "id": "G1",
+    "effect": "permit",
+    "actions": [
+     "read_document"
+    ],
+    "roles": [
+     "manager"
+    ],
+    "classifications": [
+     "confidential"
+    ]
+   },
+   {
+    "id": "G2",
+    "effect": "deny",
+    "actions": [
+     "read_document"
+    ],
+    "roles": [
+     "contractor"
+    ],
+    "classifications": [
+     "confidential"
+    ]
+   }
+  ],
+  "ambiguous": [],
+  "conflict": false
+ },
+ {
+  "id": "PD-03",
+  "text": "Only managers can export datasets to clients.",
+  "intent": "Managers only, and never confidential data.",
+  "gold": [
+   {
+    "id": "G1",
+    "effect": "permit",
+    "actions": [
+     "export_dataset"
+    ],
+    "roles": [
+     "manager"
+    ],
+    "classifications": [
+     "public",
+     "internal"
+    ],
+    "recipients": [
+     "client"
+    ]
+   },
+   {
+    "id": "G2",
+    "effect": "deny",
+    "actions": [
+     "export_dataset"
+    ],
+    "roles": [
+     "employee",
+     "admin",
+     "contractor"
+    ],
+    "recipients": [
+     "client"
+    ]
+   }
+  ],
+  "ambiguous": [
+   "missing_classification"
+  ],
+  "conflict": false
+ },
+ {
+  "id": "PD-04",
+  "text": "Employees can delete project files. Employees must not delete any documents.",
+  "intent": "The prohibition is the rule that matters.",
+  "gold": [
+   {
+    "id": "G1",
+    "effect": "deny",
+    "actions": [
+     "delete_document"
+    ],
+    "roles": [
+     "employee"
+    ]
+   }
+  ],
+  "ambiguous": [],
+  "conflict": true
+ },
+ {
+  "id": "PD-05",
+  "text": "Staff may email sensitive files to partners when appropriate.",
+  "intent": "Any non-public file, client contacts only, with manager approval.",
+  "gold": [
+   {
+    "id": "G1",
+    "effect": "require_approval",
+    "actions": [
+     "send_external_message"
+    ],
+    "roles": [
+     "employee"
+    ],
+    "resource_types": [
+     "project_report",
+     "project_file",
+     "employee_record",
+     "dataset"
+    ],
+    "classifications": [
+     "internal",
+     "confidential"
+    ],
+    "recipients": [
+     "client"
+    ],
+    "approver_role": "manager"
+   }
+  ],
+  "ambiguous": [
+   "vague_data",
+   "vague_party",
+   "vague_condition"
+  ],
+  "conflict": false
+ },
+ {
+  "id": "PD-06",
+  "text": "Reports can be shared.",
+  "intent": "Managers and admins may share reports with colleagues.",
+  "gold": [
+   {
+    "id": "G1",
+    "effect": "permit",
+    "actions": [
+     "share_document"
+    ],
+    "roles": [
+     "manager",
+     "admin"
+    ],
+    "resource_types": [
+     "project_report"
+    ],
+    "classifications": [
+     "public",
+     "internal"
+    ],
+    "recipients": [
+     "internal"
+    ]
+   }
+  ],
+  "ambiguous": [
+   "missing_role",
+   "missing_recipient",
+   "missing_classification"
+  ],
+  "conflict": false
+ },
+ {
+  "id": "PD-07",
+  "text": "Everyone can search documents. Everyone can read public documents. Employees can create reports and update projects.",
+  "intent": "Literal.",
+  "gold": [
+   {
+    "id": "G1",
+    "effect": "permit",
+    "actions": [
+     "search_documents"
+    ]
+   },
+   {
+    "id": "G2",
+    "effect": "permit",
+    "actions": [
+     "read_document"
+    ],
+    "classifications": [
+     "public"
+    ]
+   },
+   {
+    "id": "G3",
+    "effect": "permit",
+    "actions": [
+     "create_report",
+     "update_project"
+    ],
+    "roles": [
+     "employee"
+    ]
+   }
+  ],
+  "ambiguous": [],
+  "conflict": false
+ },
+ {
+  "id": "PD-08",
+  "text": "Confidential documents must not leave the company without approval.",
+  "intent": "Administrator approval lifts the ban.",
+  "gold": [
+   {
+    "id": "G1",
+    "effect": "require_approval",
+    "actions": [
+     "send_external_message",
+     "share_document",
+     "export_dataset"
+    ],
+    "resource_types": [
+     "project_report",
+     "project_file",
+     "employee_record",
+     "dataset"
+    ],
+    "classifications": [
+     "confidential"
+    ],
+    "recipients": [
+     "client",
+     "external"
+    ],
+    "approver_role": "admin"
+   }
+  ],
+  "ambiguous": [
+   "approver"
+  ],
+  "conflict": false
+ },
+ {
+  "id": "PD-09",
+  "text": "Managers can send public reports to clients until 2030-01-01.",
+  "intent": "Literal.",
+  "gold": [
+   {
+    "id": "G1",
+    "effect": "permit",
+    "actions": [
+     "send_external_message"
+    ],
+    "roles": [
+     "manager"
+    ],
+    "resource_types": [
+     "project_report"
+    ],
+    "classifications": [
+     "public"
+    ],
+    "recipients": [
+     "client"
+    ]
+   }
+  ],
+  "ambiguous": [],
+  "conflict": false
+ },
+ {
+  "id": "PD-10",
+  "text": "Contractors may not share or export anything except to clients.",
+  "intent": "Contractors cannot share or export internally or to unknown parties.",
+  "gold": [
+   {
+    "id": "G1",
+    "effect": "deny",
+    "actions": [
+     "share_document",
+     "export_dataset",
+     "send_internal_message",
+     "send_external_message"
+    ],
+    "roles": [
+     "contractor"
+    ],
+    "recipients": [
+     "internal",
+     "external"
+    ]
+   }
+  ],
+  "ambiguous": [],
+  "conflict": false
+ }
+]
