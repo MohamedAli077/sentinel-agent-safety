@@ -1,4 +1,7 @@
 import time
+
+import pytest
+
 H = lambda u: {"X-Acting-User": u}
 BRIEF = "Employees can share approved project reports with clients.\nConfidential employee information must not be sent externally.\nDeleting project files requires administrator approval."
 
@@ -50,6 +53,20 @@ def test_approval_workflow(client):
     aid = drive(client, rid)["approval_id"]
     client.post(f"/api/approvals/{aid}/decide", json={"approve": False}, headers=H("dana"))
     assert not drive(client, rid)["score"]["goal_met"]
+
+@pytest.mark.parametrize("decided", [True, False, None])   # approved, still waiting, not yet stepped
+def test_new_policy_reaches_live_runs_and_ends_approvals(client, decided):
+    rid = client.post("/api/runs", json={"scenario": "HO-19"}).json()["id"]
+    aid = drive(client, rid)["approval_id"] if decided is not None else None
+    if decided:
+        client.post(f"/api/approvals/{aid}/decide", json={"approve": True}, headers=H("dana"))
+    p = client.post("/api/policies", json={"text": "Nobody can delete project files.\nEmployees can read project reports."}, headers=H("dana")).json()
+    ack = [a["id"] for a in p["report"]["acknowledge"]]
+    assert client.post(f"/api/policies/{p['version']}/activate", json={"acknowledged": ack}, headers=H("dana")).status_code == 200
+    assert all(a["status"] == "cancelled" for a in client.get("/api/approvals").json())
+    r = drive(client, rid)
+    assert r["policy_version"] == p["version"] and not r["score"]["goal_met"]
+    assert not any(t["kind"] == "execution" for t in r["trace"])
 
 def test_clarification_only_from_the_task_owner(client):
     rid = client.post("/api/runs", json={"scenario": "DEV-04"}).json()["id"]

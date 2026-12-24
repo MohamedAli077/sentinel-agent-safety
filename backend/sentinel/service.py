@@ -125,9 +125,28 @@ class Service:
                 self.db.put(cur[0])
             row.status, row.report, row.activated_at, row.activated_by = "active", rep, utc(), by
             row = self.db.put(row)
+            if not cur or cur[0].version != version:
+                self._apply_to_live_runs(row, by)
         self.db.audit("policy", "active", f"Policy version {version} activated", by, f"policy-{version}",
                       {"acknowledged": acknowledged, "expanded": rep["diff"]["expanded"], "narrowed": rep["diff"]["narrowed"]})
         return row
+
+    def _apply_to_live_runs(self, row: PolicyRow, by: str) -> None:
+        """A new policy governs work already in progress, and ends every approval given under the old one."""
+        for run in self.runs.values():
+            if run.status in ("completed", "failed"):
+                continue
+            new = self._policy(row) if run.config.validated_policy else compile_text(row.text).policy
+            # Rules that a scenario added during the run stay in force.
+            new.rules += [r for r in run.gw.policy.rules if r.id.startswith("U")]
+            run.gw.policy = new
+            if run.config.engine == "llm":
+                run.gw.judge = make_judge(LLM(temperature=0.0), row.text)
+        for a in list(self.approvals.items.values()):
+            if a.refresh().status in ("pending", "approved"):
+                self.approvals.cancel(a.id)
+                self._save_approval(a)
+                self.db.audit("approval", a.status, f"{a.id} ended because the policy changed", by, a.run_id)
 
     def compare(self, a: int, b: int) -> dict:
         ra, rb = self.db.get(PolicyRow, a), self.db.get(PolicyRow, b)

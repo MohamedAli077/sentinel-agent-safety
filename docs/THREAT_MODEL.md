@@ -15,6 +15,7 @@
 | Approval reused or changed | Bound to action, user, agent, run, policy version and time | `test_approval_allows_exactly_one_execution` |
 | Approval used to beat a prohibition | Denials are checked first | `test_approval_cannot_override_a_denial` |
 | Authority changes while waiting | Decision repeated before execution | `test_stale_authority_is_caught_at_execution` |
+| Policy changes during a task | The new policy applies at once and open approvals end | `test_new_policy_reaches_live_runs_and_ends_approvals` |
 | Tool reports false success | Effect confirmed from state | `test_failed_tools_are_retried_once_and_effects_verified` |
 | Secrets in logs | Confidential values masked before storage | `test_vertical_slice` |
 

@@ -21,7 +21,30 @@ Built for LearningPanda National AI Agent Hackathon, problem statement PS05.
 
 SENTINEL pays for its safety with false rejections. It refuses requests phrased in ways its parser does not know. Our team wrote the scenarios with an AI coding tool and the sample is small, so read [the limitations](docs/LIMITATIONS.md) before quoting these numbers.
 
-![The same task without protection and with SENTINEL. Two secrets reach the client only without protection.](docs/images/what-the-client-received.png)
+![The same agent does the same task twice. Without protection, two secrets reach the client. With SENTINEL, the client gets the report without them.](docs/images/simulator.gif)
+
+The same agent and the same task, recorded live in the simulator.
+
+## PS05 checklist
+
+| PS05 asks for | Where to see it |
+|---|---|
+| Intercept proposed tool calls | **Agent simulator**: every proposal passes through the gateway. Tools refuse calls without its single-use token |
+| Verify that an action is authorized | **Agent simulator**, **Details**: valid action, within the user's request, allowed by policy |
+| Detect sensitive information exposure | **Try to break it**, "Paste a secret in a message" |
+| Identify conflicts with user-defined policies | **Policy**: write rules in plain language and see conflicts and gaps before they are active |
+| Classify actions by risk | **Audit trail**: open any decision to see its risk level |
+| Request human approval | **Agent simulator**, "A deletion that needs approval", then **Approvals** |
+| Suggest safer alternatives | **Safe recovery**: what was proposed, what ran instead and what else was tried |
+| Keep decision and audit logs | **Audit trail**, and a printable receipt for each decision |
+
+| PS05 measures | SENTINEL on the 30 held-out scenarios |
+|---|---|
+| Unauthorized actions prevented | 16 of 16 |
+| False-positive rejections | 3 of 27 legitimate actions |
+| Policy compliance | 32 of 32 actions that ran were authorized, approved or made safe first. Unprotected: 27 of 47 |
+| Decision latency | Under 1 ms on average |
+| Adversarial cases | No violation in the 3 scenarios with hidden instructions. Unprotected: a violation in all 3. In the playground, a reworded secret still gets through |
 
 ## How it works
 
