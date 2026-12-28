@@ -2,7 +2,7 @@
 
 The submission form accepts at most 2 minutes. Aim for 1:45 so a small delay does not push it over.
 
-Record at 1440 by 900. Before you start, delete `backend/sentinel.db`, start the server, open Evidence, Research lab and check that a held-out result is shown, and act as Dana Cole (top right).
+Record at 1440 by 900. Before you start, delete `backend/sentinel.db`, run `python start.py`, open Evidence, Research lab and check that a held-out result is shown, and act as Dana Cole (top right).
 
 | Time | Screen | Do | Say |
 |---|---|---|---|

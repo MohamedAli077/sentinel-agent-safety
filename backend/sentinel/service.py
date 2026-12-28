@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import copy
 import json
-import re
+import logging
 import pathlib
+import re
 import threading
 from datetime import datetime
 
@@ -24,6 +25,7 @@ from .runner import Run
 from .studio import ORG_ANSWERS, ORG_TEXT, validate
 from .workspace import seed
 
+log = logging.getLogger("uvicorn.error")
 SEED = seed()
 RESULTS = pathlib.Path(__file__).parent.parent.parent / "results"
 PEOPLE = {k: u["role"] for k, u in SEED["users"].items()}
@@ -202,9 +204,23 @@ class Service:
         with self.lock:
             run = self._run(run_id)
             seen = len(run.trace)
-            run.step()
+            try:
+                run.step()
+            except Exception as e:      # a check that cannot finish must never count as a yes
+                self._stop(run, e)
             self._save(run, seen, run.scenario["user"])
             return self.view(run)
+
+    def _stop(self, run: Run, error: Exception) -> None:
+        """End a run after an internal error. Only the kind of error is logged, because its text may hold document contents."""
+        log.error("Run %s stopped by %s", run.id, type(error).__name__)
+        run.status = "failed"
+        run._emit("event", "failed", "An internal error stopped this run. Nothing more will run.")
+        for a in list(self.approvals.items.values()):
+            if a.run_id == run.id and a.refresh().status in ("pending", "approved"):
+                self.approvals.cancel(a.id)
+                self._save_approval(a)
+                self.db.audit("approval", a.status, f"{a.id} ended because the run stopped", "system", run.id)
 
     def clarify(self, run_id: str, text: str, by: str) -> dict:
         with self.lock:
@@ -231,6 +247,8 @@ class Service:
 
     def _run(self, run_id) -> Run:
         if run_id not in self.runs:
+            if self.db.get(RunRow, run_id):
+                raise ValueError("This run ended because the server restarted. Start it again.")
             raise NotFound("run")
         return self.runs[run_id]
 

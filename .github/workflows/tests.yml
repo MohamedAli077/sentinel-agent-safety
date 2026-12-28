@@ -1,0 +1,31 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install and build with the same command the README gives
+        run: python start.py --setup-only
+      - name: The decision engine is the one that was measured
+        working-directory: backend
+        run: .venv/bin/python -m sentinel.freeze | tee /dev/stderr | grep -q "nothing"
+      - name: Backend tests
+        run: backend/.venv/bin/python -m pytest backend/tests
+      - name: Browser tests
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e

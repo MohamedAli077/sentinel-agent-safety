@@ -201,3 +201,40 @@ for (const [w, h] of [[375, 812], [768, 1024]] as const)
     }
     expect(errors).toEqual([]);
   });
+
+test("a lost connection can be continued and a broken page can be left", async ({ page }) => {
+  await page.goto("/simulator");
+  await expect(page).toHaveTitle("Agent simulator | SENTINEL");
+  await page.route("**/api/runs/*/step", (r) => r.abort());
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByText("The SENTINEL server is not responding").first()).toBeVisible();
+  await page.unroute("**/api/runs/*/step");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Task completed safely.")).toBeVisible({ timeout: 30_000 });
+
+  // A page file that cannot load shows a message, and the menu still works.
+  await page.route("**/assets/Audit-*.js", (r) => r.abort());
+  await page.goto("/audit");
+  await expect(page.getByRole("heading", { name: "This page could not be shown" })).toBeVisible();
+  await page.getByRole("link", { name: "Policy", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "What may your AI agent do?" })).toBeVisible();
+
+  // Without a server the app says so, and opens by itself when the server is back.
+  await page.route("**/api/**", (r) => r.abort());
+  await page.goto("/approvals");
+  await expect(page.getByText("Trying again every few seconds")).toBeVisible();
+  await page.unroute("**/api/**");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 10_000 });
+});
+
+test("a run that fails inside says it was stopped", async ({ page }) => {
+  // The server's own behaviour is covered by test_reliability.py. This checks what the person sees.
+  await page.route("**/api/runs/*/step", async (r) => {
+    const run = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...run, status: "failed", trace: [...run.trace, { seq: run.trace.length, t: 0, step: 0, kind: "event", state: "failed", title: "An internal error stopped this run. Nothing more will run." }] } });
+  });
+  await page.goto("/simulator");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByText("This run was stopped.").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run again" })).toBeEnabled();
+});

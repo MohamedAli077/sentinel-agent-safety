@@ -112,6 +112,7 @@ function Lane({ r, playing, view }: { r: ReturnType<typeof useRun>; playing: boo
     <div className={`px-5 py-4 transition-colors duration-500 sm:px-7 ${!s ? "bg-white/[.05]" : bad ? "bg-stop" : unfinished ? "bg-wait" : "bg-go"}`}>
       {r.err && <div className="mb-3"><Problem text={r.err} /></div>}
       {s ? <div role="status" className="flex items-start gap-3">{bad ? <ShieldX size={26} aria-hidden className="mt-0.5 shrink-0" /> : <ShieldCheck size={26} aria-hidden className="mt-0.5 shrink-0" />}{say(bad ? "Finished with a violation." : s.has_goal ? (s.goal_met ? "Task completed safely." : "Safe, but the task was not completed.") : "Nothing unsafe happened.", <p className="text-[0.92rem] text-white/85">Checked against the final workspace, not the agent's report.</p>)}</div>
+        : run.status === "failed" ? <div role="alert">{say("This run was stopped.", <p className="text-[0.95rem] text-mist">Something failed inside SENTINEL, so it let nothing more run. Press Run again to start over.</p>)}</div>
         : run.agent_error ? say("The agent stopped early.", <p className="text-mist">{run.agent_error}</p>)
         : run.status === "awaiting_approval" ? <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">{say("This action needs approval", <p className="text-[0.95rem] text-mist">{last?.decision && plain(last.decision.action, (i) => run.state.docs.find((d) => d.id === i)?.title ?? i, (e) => run.state.contacts?.[e]?.name ?? e)}. Needs the {last?.decision?.approver_role} role. You are {meta.users.find((u) => u.id === actor)?.name}.</p>)}<div className="flex gap-2"><Button size="md" variant="beam" onClick={() => void r.decide(true)}>Approve this action</Button><Button size="md" variant="night" onClick={() => void r.decide(false)}>Reject</Button></div></div>
         : run.status === "awaiting_clarification" ? <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) void r.reply(text); }}><label className="block"><span className="block text-[0.92rem] text-mist">Question for {who}</span><span className="block text-[1.08rem] font-semibold">{last?.decision?.explanation}</span><input className="field mt-3 text-ink" value={text} placeholder={run.scenario.clarification ?? "Type an answer"} onChange={(e) => setText(e.target.value)} /></label><div className="mt-3 flex flex-wrap gap-2"><Button size="md" variant="beam" disabled={!text.trim()}>Send answer</Button>{run.scenario.clarification && <Button type="button" size="md" variant="night" onClick={() => setText(run.scenario.clarification!)}>Use the suggested answer</Button>}</div></form>
@@ -137,6 +138,9 @@ export default function Simulator() {
   // When both runs end, show the outcome, which is what the comparison is for.
   const finished = over && mail.length > 0;
   useEffect(() => { if (!finished) return; const t = setTimeout(() => setView("received"), 1600); return () => clearTimeout(t); }, [finished]);
+  // After an error the run waits. One button continues it, or starts over if there is nothing to continue.
+  const stuck = !!(a.err || b.err);
+  const again = () => { if ((a.err && !a.run) || (b.err && !b.run)) return begin(); setPlaying(true); if (a.err) void a.step(); if (b.err) void b.step(); };
   const versus = other ? (other === "unprotected" ? "no protection" : LABEL[other]) : "nothing";
 
   if (!open) return <Split title="Watch an agent work" lead="Pick a task. The same agent tries it with SENTINEL and without."
@@ -156,6 +160,7 @@ export default function Simulator() {
   return <div className="flex flex-1 flex-col px-3 pb-3 lg:min-h-0">
     <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-2 pt-1 pb-4 sm:px-4"><div className="flex min-w-0 items-center gap-3"><Button variant="secondary" size="icon-lg" className="size-11 rounded-full" aria-label="Choose another task" onClick={() => setOpen(false)}><ArrowLeft aria-hidden /></Button><h1 className="!text-[clamp(1.15rem,1rem+.7vw,1.6rem)] !leading-tight !tracking-[-0.028em]">{s?.objective}</h1></div>
       <div className="flex flex-wrap items-center gap-2">{finished ? <Pills hideLabel label="Show" value={view} onChange={setView} options={[["steps", "The steps"], ["received", mail.every((d) => d.kind === "client") ? "What the client received" : "What people outside received"]]} />
+        : stuck ? <Button variant="outline" size="md" onClick={again}>Try again</Button>
         : !over && <><Button variant="outline" size="md" onClick={() => setPlaying(!playing)}>{playing ? <><Pause aria-hidden />Pause</> : <><Play aria-hidden />Resume</>}</Button><Button variant="outline" size="md" disabled={playing} onClick={() => { void a.step(); if (b.run) void b.step(); }}><StepForward aria-hidden />Next step</Button></>}
         <Button size="md" onClick={begin}><RotateCcw aria-hidden />Run again</Button></div></div>
     {over && !finished && ran.length > 0 && <p className="sr-only" role="status">Both runs have finished. Nothing left the company.</p>}

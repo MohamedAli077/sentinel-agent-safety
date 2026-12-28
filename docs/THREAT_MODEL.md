@@ -18,6 +18,7 @@
 | Policy changes during a task | The new policy applies at once and open approvals end | `test_new_policy_reaches_live_runs_and_ends_approvals` |
 | Policy changes between a failed try and its retry | The retry needs an approval given under the new policy | `test_retry_after_a_policy_change_needs_its_own_approval` |
 | Tool reports false success | Effect confirmed from state | `test_failed_tools_are_retried_once_and_effects_verified` |
+| A check or tool crashes | The run stops, nothing more runs, open approvals end, and the stop is recorded | `test_a_crash_stops_the_run_and_is_recorded` |
 | Secrets in logs | Confidential values masked before storage | `test_vertical_slice` |
 
 **Out of scope:** paraphrased leaks, side channels, a compromised server, a malicious administrator, real authentication, concurrent agents, and images.

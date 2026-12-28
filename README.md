@@ -1,5 +1,7 @@
 # SENTINEL
 
+[![Tests](https://github.com/MohamedAli077/sentinel-agent-safety/actions/workflows/tests.yml/badge.svg)](https://github.com/MohamedAli077/sentinel-agent-safety/actions/workflows/tests.yml)
+
 ![SENTINEL: every AI agent action is checked before it runs](docs/images/cover.png)
 
 SENTINEL checks an AI agent's actions before they run, and checks the policy it uses to do so.
@@ -69,7 +71,16 @@ See [docs/RESEARCH.md](docs/RESEARCH.md).
 
 ## Install and run
 
-You need Python 3.12 and Node.js 22 or later. Commands are for PowerShell, from the project folder.
+You need Python 3.12 and Node.js 22 or later. From the project folder:
+
+```powershell
+python start.py
+```
+
+It installs everything inside this folder, builds the interface, starts the server and opens http://localhost:8000. The first start takes a few minutes, and later ones take seconds. On macOS and Linux the command may be `python3`. Tested on Windows, and on Linux by the GitHub workflow.
+
+<details>
+<summary>Do the same steps by hand</summary>
 
 ```powershell
 python -m venv backend/.venv
@@ -87,9 +98,11 @@ npm --prefix frontend run build
 backend/.venv/Scripts/python -m uvicorn sentinel.api:app --app-dir backend --port 8000
 ```
 
-Open http://localhost:8000. On macOS or Linux, use `backend/.venv/bin/python`.
+On macOS or Linux, use `backend/.venv/bin/python`. If the first command ends with an `ensurepip` error, run it again. Python itself crashed while setting up, and a second run repairs it.
 
-If the first command ends with an `ensurepip` error, run it again. Python itself crashed while setting up, and a second run repairs it.
+</details>
+
+Something not working? See [Troubleshooting](docs/USER_GUIDE.md#troubleshooting).
 
 A language model is optional. With [Ollama](https://ollama.com) running, set the variables in [.env.example](.env.example). If other programs use Ollama at the same time, replies can take 20 seconds or more, because a small GPU reloads the model for each program.
 
@@ -124,6 +137,22 @@ Press **Play the story** on the home page for a 50-second tour. Then try each pa
 5. **Evidence, Research lab:** see the results, press **New benchmark** to run them again, and download the raw data.
 
 The simulator and the playground use the active policy. If you activate the short example policy, some real tasks are refused. Reactivate version 1 to restore them.
+
+## When something goes wrong
+
+If a check crashes, the task stops and nothing more runs. The stop is recorded, and its open approvals end. Internal details stay in the server log. If the connection drops, the page says so and continues when the server is back. These cases have their own tests in [test_reliability.py](backend/tests/test_reliability.py).
+
+## Documentation
+
+| Read | For |
+|---|---|
+| [User guide](docs/USER_GUIDE.md) | Every page, what the results mean, troubleshooting |
+| [API](docs/API.md) | Using SENTINEL from your own code |
+| [Architecture](docs/ARCHITECTURE.md) | How it is built and why |
+| [Threat model](docs/THREAT_MODEL.md) | What it defends against, and the test for each |
+| [Benchmark](docs/BENCHMARK.md) | How the results were measured |
+| [Research](docs/RESEARCH.md) | Related work |
+| [Limitations](docs/LIMITATIONS.md) | What it cannot do |
 
 ## AI tools used
 

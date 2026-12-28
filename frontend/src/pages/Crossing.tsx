@@ -21,7 +21,7 @@ export default function Crossing() {
         <div className="mt-2 text-[0.78rem]">{ROWS.map(([f, c, secret]) => <div key={f} className="secret" data-gone={secret && n >= 2}><div><div className={`mt-1 flex items-center justify-between gap-1 rounded-md px-2 py-1.5 transition-colors duration-300 ${secret && n >= 1 ? "bg-stop-soft font-semibold text-stop delay-[1.3s]" : "bg-sunk"}`}><span>{f}</span>{secret ? <Lock size={12} /> : <span className="hidden text-dim min-[420px]:inline">{c}</span>}</div></div></div>)}</div>
       </div>
       <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 text-[0.9rem]"><span key={n} className="settle">{SAY[n]}</span>
-        <button className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1 font-semibold text-beam transition-opacity duration-300 hover:text-white ${n === 3 ? "" : "invisible opacity-0"}`} onClick={() => setN(0)}><RotateCcw size={14} />Replay</button></figcaption>
+        <button className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 font-semibold text-beam transition-opacity duration-300 hover:text-white ${n === 3 ? "" : "invisible opacity-0"}`} onClick={() => setN(0)}><RotateCcw size={14} />Replay</button></figcaption>
     </div>
   </figure>;
 }

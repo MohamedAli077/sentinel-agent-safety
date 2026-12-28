@@ -6,7 +6,8 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, or_
@@ -14,6 +15,7 @@ from sqlalchemy import desc, or_
 from .benchmark import scenarios, to_csv
 from .db import AuditRow, BenchmarkRow, PolicyRow, RunRow
 from .domain import Action, Classification, Recipient, ResourceType, Role
+from .freeze import digest
 from .gateway import CONFIGS
 from .llm import LLM
 from .metrics import DEFINITIONS
@@ -85,6 +87,25 @@ def create_app(database_url: str | None = None) -> FastAPI:
     async def _pe(_, e): return JSONResponse({"detail": str(e)}, 403)
     @app.exception_handler(ValueError)
     async def _ve(_, e): return JSONResponse({"detail": str(e)}, 409)
+    @app.exception_handler(OverflowError)
+    async def _oe(_, e): return JSONResponse({"detail": "That number is too large."}, 422)
+    @app.exception_handler(RequestValidationError)
+    async def _re(_, e):
+        # One readable sentence per problem. What was sent is not repeated back.
+        return JSONResponse({"detail": " ".join(f"{'.'.join(str(x) for x in p['loc'][1:]) or 'request'}: {p['msg']}." for p in e.errors()[:5])}, 422)
+    @app.exception_handler(Exception)
+    async def _ee(_, e): return JSONResponse({"detail": "The server could not finish this request. The server log has the details."}, 500)
+
+    @app.get("/api/health")
+    def health(s: S):
+        """For monitoring. 503 means that no agent task can be checked."""
+        try:
+            db, cur = True, s.active()
+        except Exception:
+            db, cur = False, None
+        frozen = json.loads((DATA / "freeze.json").read_text(encoding="utf-8"))["modules"]
+        body = {"status": "ok" if db and cur else "unavailable", "database": db, "active_policy": cur and cur[0].version, "engine_unchanged": digest() == frozen}
+        return JSONResponse(body, 200 if body["status"] == "ok" else 503)
 
     @app.get("/api/meta")
     def meta():
@@ -210,6 +231,10 @@ def create_app(database_url: str | None = None) -> FastAPI:
         def spa(path: str):
             f = (DIST / path).resolve()
             return FileResponse(f if path and f.is_file() and f.is_relative_to(DIST.resolve()) else DIST / "index.html")
+    else:
+        @app.get("/", include_in_schema=False)
+        def unbuilt():
+            return HTMLResponse("<h1>The interface is not built yet</h1><p>Run <code>npm --prefix frontend run build</code> in the project folder, then restart the server.</p>", 503)
     return app
 
 
